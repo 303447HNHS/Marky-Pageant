@@ -1,5 +1,3 @@
-{
-  "name": "pageant-tabulator",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+"assets": {
+  "directory": "./Pageant_Tabulator_App"
 }
