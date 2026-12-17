@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="theme-color" content="#14532d">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Automatic Pageant Tabulator</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabulator">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef0ea;--card:#fff;--ink:#2b2f2a;--mut:#6b716a;--gray:#d9dcd6;--gdark:#4a4f49;--green:#2e7d32;--gl:#e3f1e3;--y:#f5c518;--yl:#fff6cc;--line:#d4d8d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d201c;--card:#2a2e28;--ink:#eef0ea;--mut:#a3a9a1;--gray:#3c413a;--gdark:#cfd3cb;--green:#5fb563;--gl:#26382a;--y:#f5c518;--yl:#3d3716;--line:#444a42}}
+:root[data-theme="dark"]{--bg:#1d201c;--card:#2a2e28;--ink:#eef0ea;--mut:#a3a9a1;--gray:#3c413a;--gdark:#cfd3cb;--green:#5fb563;--gl:#26382a;--y:#f5c518;--yl:#3d3716;--line:#444a42}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+header{background:linear-gradient(90deg,var(--green),#43a047);color:#fff;padding:24px 12px;border-bottom:5px solid var(--y);text-align:center}
+header h1{margin:0;font-size:clamp(28px,7vw,48px);font-weight:800;letter-spacing:.5px;line-height:1.15}header p{margin:8px 0 0;opacity:.95;font-size:clamp(14px,3.6vw,19px)}
+.layout{display:flex;align-items:flex-start}
+nav{display:flex;flex-direction:column;gap:6px;padding:10px;background:var(--gray);width:170px;flex-shrink:0;height:100vh;height:100dvh;position:sticky;top:0;overflow-y:auto}
+nav button{text-align:left;border:0;padding:12px;border-radius:8px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+nav button.on{background:var(--y);color:#2b2f2a}
+main{flex:1;min-width:0;max-width:1000px;margin:0 auto;padding:14px}
+nav button .ic{font-size:18px;margin-right:8px}
+button.add,button.gray{min-height:42px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.chip{flex-shrink:0;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px;font-size:14px}
+.chip small{opacity:.75;font-weight:600}
+.chip.on{background:var(--green);border-color:var(--green);color:#fff}
+.sbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--yl);border:1px solid var(--y);border-radius:10px;padding:8px 12px;margin-bottom:12px}
+.sbar .sp{flex:1}
+.st td input{border:2px solid var(--line);font-weight:700;font-size:17px;height:44px}
+.st td input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--gl)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--y);color:#2b2f2a;font-weight:800;font-size:12px;margin-right:8px}
+.avg{min-width:84px;text-align:center}.avg b{display:block;font-size:17px;color:var(--green)}
+.bar{height:6px;background:var(--gray);border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--y),var(--green))}
+.locked .st td input{background:var(--gray);border-color:transparent;color:var(--ink)}
+.note{font-size:13px;margin:10px 0 0}
+.zero{background:#c62828;color:#fff;border:0;padding:12px 18px;border-radius:8px;font-weight:700;cursor:pointer;min-height:44px}
+.st .jh{background:var(--y);color:#2b2f2a;letter-spacing:1.5px;font-size:12px;text-align:center;padding:5px}
+.st td:first-child,.st th:first-child{position:sticky;left:0;z-index:1;background:var(--card)}.st th:first-child{background:var(--gdark)}
+@media(max-width:600px){nav{width:68px;padding:6px 4px}nav button{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 2px;font-size:11px;line-height:1.2}nav button .ic{font-size:22px;margin:0 0 3px}main{padding:8px}.card{padding:10px}.row input[type=text]{min-width:100%}td,th{padding:6px 5px}h2{font-size:17px}td input{width:70px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:18px;color:var(--green)}h3{margin:0 0 8px;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:16px;min-height:42px;min-width:0}
+.row input[type=text]{flex:1;min-width:140px}
+button.add{background:var(--green);color:#fff;border:0;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer}
+button.gray{background:var(--gray);color:var(--ink);border:0;padding:9px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+button.del{background:none;border:0;color:#c62828;font-size:18px;cursor:pointer}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{background:var(--gdark);color:var(--bg);padding:8px;text-align:left;font-size:13px}
+td{padding:7px 8px;border-bottom:1px solid var(--line)}
+td input{width:80px;text-align:center}
+.pill{display:inline-block;background:var(--yl);border:1px solid var(--y);padding:3px 10px;border-radius:99px;font-weight:700;font-size:13px}
+.win{background:var(--gl);border-left:4px solid var(--green);padding:8px 12px;border-radius:8px;margin-bottom:8px;font-weight:600}
+.champ td,td.champ{background:var(--yl);font-weight:700}
+.rk{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--y);color:#2b2f2a;font-weight:800}
+.mut{color:var(--mut);font-size:13px}.warn{color:#c62828;font-weight:600}
+.jt{table-layout:fixed;min-width:520px;border:1px solid var(--line)}
+.jt th,.jt td{text-align:center;border:1px solid var(--line);padding:9px 8px}
+.jt th:first-child,.jt td:first-child{text-align:left;width:34%}
+.jt .jh{background:var(--y);color:#2b2f2a;letter-spacing:1.5px;font-size:12px;padding:5px}
+.jt td.top{background:var(--gl);color:var(--green);font-weight:700}
+.rb{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--gray);color:var(--ink);margin-left:6px;font-weight:600}
+.rb.r1{background:var(--green);color:#fff}
+.jt tr.wn td{background:var(--yl);font-weight:800;font-size:13px;border-top:2px solid var(--y)}
+#ov{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(30,35,30,.55)}
+#ov.op{background:linear-gradient(135deg,var(--green),#1b5e20)}
+.mc{background:var(--card);border-radius:16px;padding:26px;max-width:480px;width:100%;text-align:center;border-top:6px solid var(--y);box-shadow:0 10px 40px rgba(0,0,0,.3);max-height:90vh;overflow:auto}
+.mc h2{font-size:20px}.mc p{line-height:1.55;margin:8px 0}
+.mc input{width:100%;text-align:center;margin:10px 0;font-size:18px;letter-spacing:3px}
+.mc .btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.sig{margin-top:14px;padding-top:12px;border-top:2px solid var(--y)}
+input:disabled{opacity:.65;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+@media print{nav,.noprint,header p{display:none}}
+
+/* professional theme */
+:root{--green:#166534;--y:#eab308;--bg:#f3f5f2;--gdark:#243b2c;--line:#dfe4dc;padding-top:0}
+header{background:#14532d;border-bottom:3px solid var(--y);padding:calc(14px + env(safe-area-inset-top,0px)) 16px 14px;display:flex;align-items:center;gap:12px;text-align:left}
+header img{width:44px;height:44px;border-radius:10px}header div{flex:1;min-width:0}
+header h1{font-size:clamp(18px,4.8vw,28px);letter-spacing:0}header p{font-size:13px;margin:2px 0 0;opacity:.8}
+#inst{display:none;background:var(--y);color:#1f2a1f;border:0;border-radius:8px;padding:9px 12px;font-weight:700}
+th{background:#243b2c;color:#fff}.st th:first-child{background:#243b2c}
+.card{box-shadow:0 1px 3px rgba(20,60,35,.07)}
+nav{background:var(--card);border-right:1px solid var(--line);width:190px}
+nav button{display:flex;align-items:center;gap:10px;background:transparent;color:var(--mut)}
+nav button.on{background:var(--gl);color:var(--green)}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:800px){
+.layout{display:block}
+nav{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:20;width:auto;height:auto;flex-direction:row;gap:4px;overflow:visible;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));border:0;border-top:1px solid var(--line);box-shadow:0 -3px 14px rgba(0,0,0,.08)}
+nav button{flex:1;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;min-height:56px;font-size:11.5px;text-align:center;border-radius:12px}
+main{padding:12px 10px calc(92px + env(safe-area-inset-bottom,0px))}
+}
+@media print{header img,#inst{display:none}main{padding:0}}
+.ev{padding:18px}.ev h2{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.ev label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.ev input,.ev select,.ev button{display:block;width:100%;height:48px;min-height:48px;border-radius:10px;font-size:16px}
+.ev input,.ev select{margin-bottom:12px;background:var(--card)}
+.ev input:focus,.ev select:focus{outline:2px solid var(--green);outline-offset:1px}
+.ev .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ev .new,.ev .rm{background:transparent;border:1.5px solid var(--green);color:var(--green);font-weight:700;font-size:14px;cursor:pointer}
+.ev .rm{border-color:#c62828;color:#c62828}.ev p{margin:14px 0 0;text-align:center}
+</style>
+</head>
+<body>
+<header><img src="icon-192.png" alt="" onerror="this.remove()"><div><h1>Automatic Pageant Tabulator</h1><p>Fair and accurate pageant scoring</p></div><button id="inst">Install</button></header>
+<div class="layout"><nav id="nav"></nav>
+<main id="app"></main></div>
+<div id="ov"></div>
+<script>
+const KEY="pageant_tabulator_v1";
+let ed=null,S={c:[],j:[],k:[],s:{},n:1},tab="setup",curK=null;
+let DB={cur:0,events:[]};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){if(d.events)DB=d;else DB.events=[d]}}catch(e){}
+if(!DB.events.length)DB.events=[S];
+S=DB.events[DB.cur]||DB.events[DB.cur=0];
+S.lock=S.lock||{};
+S.k.forEach(k=>{if(k.w>0&&k.m!=k.w){const f=k.w/k.m;for(const c in (S.s[k.id]||{}))for(const j in S.s[k.id][c]){const v=S.s[k.id][c][j];if(v!==""&&!isNaN(v))S.s[k.id][c][j]=+(v*f).toFixed(2)}k.m=k.w}});
+const save=()=>{DB.events[DB.cur]=S;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const tabs=[["setup","⚙ Setup"],["score","✍ Scoring"],["crit","📊 By Criteria"],["final","🏆 Final Result"]];
+const IC={"setup": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2\"/>", "score": "<path d=\"M4 20h4L20 8l-4-4L4 16zM13 7l4 4\"/>", "crit": "<path d=\"M4 20h16M7 17v-6M12 17V5M17 17V9\"/>", "final": "<path d=\"M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 20h8\"/>"};
+function nav(){document.getElementById("nav").innerHTML=tabs.map(t=>{const q=t[1].split(" ");return `<button class="${tab==t[0]?"on":""}" onclick="go('${t[0]}')"><svg viewBox="0 0 24 24">${IC[t[0]]}</svg><span class="lb">${q.slice(1).join(" ")}</span></button>`}).join("")}
+function go(t){tab=t;ed=null;render();scrollTo(0,0)}
+function saveEvent(){const n=document.getElementById("evN").value.trim();if(!n)return alert("Type the name of the event first.");S.name=n;save();render()}
+function newEvent(){if(!S.name)return alert("Save the current event name first.");DB.events.push({name:"",c:[],j:[],k:[],s:{},n:1,lock:{}});pick(DB.events.length-1)}
+function pick(i){DB.cur=+i;S=DB.events[DB.cur];S.lock=S.lock||{};curK=null;ed=null;save();render()}
+function delEvent(){askPw('Delete event','Enter password to delete this event and its scores.',()=>{if(!confirm("Permanently delete this event?"))return;DB.events.splice(DB.cur,1);if(!DB.events.length)DB.events.push({name:"",c:[],j:[],k:[],s:{},n:1,lock:{}});S=DB.events[0];pick(0)},true)}
+function eventCard(){return `<div class="card ev"><h2>Event</h2>
+${DB.events.length>1?`<label for="evS">Saved events</label><select id="evS" onchange="pick(this.value)">${DB.events.map((e,i)=>`<option value="${i}" ${i==DB.cur?"selected":""}>${esc(e.name||"New event (not saved yet)")}</option>`).join("")}</select>`:""}
+<label for="evN">Event name</label><input type="text" id="evN" placeholder="e.g. Mr. and Ms. Intramurals" autocomplete="off" value="${esc(S.name||"")}" onkeydown="if(event.key=='Enter')saveEvent()">
+<button class="add" onclick="saveEvent()">Save Event</button>
+<div class="two"><button class="new" onclick="newEvent()">+ New Event</button><button class="rm" onclick="delEvent()">Delete Event</button></div>
+${S.name?"":'<p class="mut">Save the event name to start adding contestants and judges.</p>'}</div>`}
+function add(type){
+  if(!S.name){alert("Type and save the event name in Setup first.");return}
+  const a=document.getElementById(type+"N"),name=a.value.trim();if(!name)return a.focus();
+  const id=S.n++;
+  if(type=="c")S.c.push({id,name});
+  else if(type=="j")S.j.push({id,name});
+  else{const w=parseFloat(document.getElementById("kW").value);if(isNaN(w)||w<=0)return alert("Enter a weight % greater than 0. It is also the maximum score.");S.k.push({id,name,w,m:w})}
+  save();render();
+}
+function rem(t,id){if(Object.keys(S.lock).length)askPw('Password required','Scores are locked. Enter password to delete.',()=>doRem(t,id),true);else doRem(t,id)}
+function doRem(type,id){if(!confirm("Remove this item and its scores?"))return;
+  S[type]=S[type].filter(x=>x.id!=id);
+  for(const k in S.s){if(type=="k"&&k==id)delete S.s[k];else if(type=="c")delete S.s[k][id];else if(type=="j")for(const c in S.s[k])delete S.s[k][c][id]}
+  save();render()}
+function reset(){askPw('Password required','Enter password to clear all data.',doReset,true)}
+function doReset(){if(confirm("ZERO OUT: this will permanently erase ALL contestants, judges, criteria and scores. Continue?")){S={name:S.name,c:[],j:[],k:[],s:{},n:1,lock:{}};curK=null;save();render()}}
+const isEd=(t,id)=>ed&&ed.type==t&&ed.id==id;
+const actBtns=(t,id)=>`<button class="gray" onclick="edit('${t}',${id})">✎ Edit</button> <button class="del" onclick="rem('${t}',${id})">✕</button>`;
+const editBtns=(t,id)=>`<button class="add" onclick="saveEd('${t}',${id})">✔ Save</button> <button class="gray" onclick="cancelEd()">Cancel</button>`;
+const NI=(t,x)=>`<input type="text" id="eN" value="${esc(x.name)}" style="width:100%" onkeydown="if(event.key=='Enter')saveEd('${t}',${x.id})">`;
+function nrow(t,x,i){return `<tr><td>${i+1}</td><td>${isEd(t,x.id)?NI(t,x):esc(x.name)}</td><td style="white-space:nowrap">${isEd(t,x.id)?editBtns(t,x.id):actBtns(t,x.id)}</td></tr>`}
+function krow(x,i){const e=isEd('k',x.id);return `<tr><td>${i+1}</td><td>${e?NI('k',x):esc(x.name)}</td><td>${e?`<input type="number" id="eW" inputmode="decimal" min="0" step="any" value="${x.w}" style="width:80px">%`:x.w+"%"}</td><td>${x.m}</td><td style="white-space:nowrap">${e?editBtns('k',x.id):actBtns('k',x.id)}</td></tr>`}
+function edit(t,id){ed={type:t,id};render()}
+function cancelEd(){ed=null;render()}
+function saveEd(t,id){const o=S[t].find(x=>x.id==id),n=document.getElementById("eN").value.trim();
+  if(!n)return alert("Name cannot be empty");o.name=n;
+  if(t=='k'){const w=parseFloat(document.getElementById("eW").value);if(isNaN(w)||w<=0)return alert("Weight must be greater than 0. It is also the maximum score.");o.w=w;o.m=w;
+    for(const c in S.s[id]||{})for(const j in S.s[id][c])if(S.s[id][c][j]!==""&&+S.s[id][c][j]>o.m)S.s[id][c][j]=o.m}
+  ed=null;save();render()}
+function list(type,title,ph){
+  return `<div class="card"><h2>${title}</h2><div class="row"><input type="text" id="${type}N" placeholder="${ph}" onkeydown="if(event.key=='Enter')add('${type}')"><button class="add" onclick="add('${type}')">+ Add</button></div>
+  <div class="tw"><table><tr><th>#</th><th>Name</th><th></th></tr>${S[type].map((x,i)=>nrow(type,x,i)).join("")||`<tr><td colspan=3 class="mut">None yet.</td></tr>`}</table></div></div>`}
+function setup(){
+  const tot=S.k.reduce((a,k)=>a+k.w,0);
+  if(!S.name)return eventCard();
+  return eventCard()+`<div class="grid">${list("c","Contestants","Contestant name / number")}${list("j","Judges","Judge name")}</div>
+  <div class="card"><h2>Criteria</h2><div class="row"><input type="text" id="kN" placeholder="Criteria (e.g. Talent)"><input type="number" id="kW" inputmode="decimal" placeholder="Weight % (= max score)" style="width:190px"><button class="add" onclick="add('k')">+ Add</button></div>
+  <div class="tw"><table><tr><th>#</th><th>Criteria</th><th>Weight</th><th>Max score (auto)</th><th></th></tr>${S.k.map((x,i)=>krow(x,i)).join("")||`<tr><td colspan=5 class="mut">None yet.</td></tr>`}</table></div>
+  <p class="${tot==100?"mut":"warn"}">Total weight: ${tot}% ${tot==100?"✔":"(should total 100%)"}</p></div>
+  <div class="card"><h2>Zero Out</h2><p class="mut">Wipes the contestants, judges, criteria and scores of this event only. Password required.</p><button class="zero noprint" onclick="reset()">🗑 Zero Out (Wipe All Data)</button></div>`}
+function avg(kid,cid){const v=Object.values((S.s[kid]||{})[cid]||{}).filter(x=>x!==""&&!isNaN(x));
+  return v.length?v.reduce((a,b)=>a+ +b,0)/v.length:0}
+const TW=()=>S.k.reduce((a,k)=>a+k.w,0);
+const EW=k=>TW()>0?k.w:100/S.k.length;
+function setK(id,f,el){const k=S.k.find(x=>x.id==id),v=parseFloat(el.value);k[f]=isNaN(v)||v<0?(f=='m'?100:0):(f=='m'&&v==0?100:v);save();render()}
+function wscore(k,cid){return avg(k.id,cid)/k.m*EW(k)}
+function rank(arr,key){const s=[...arr].sort((a,b)=>b[key]-a[key]);let r=0,prev=null;
+  s.forEach((x,i)=>{const v=+x[key].toFixed(2);if(v!==prev){r=i+1;prev=v}x.rank=r});return s}
+const remark=r=>r==1?"🏆 Champion":r==2?"🥈 1st Runner Up":r==3?"🥉 2nd Runner Up":(r-1)+(r==4?"rd":"th")+" Runner Up";
+function score(){
+  if(!S.c.length||!S.j.length||!S.k.length)return `<div class="card">Please add at least one contestant, judge and criteria in <b>Setup</b> first.</div>`;
+  if(!S.k.find(k=>k.id==curK))curK=S.k[0].id;
+  const k=S.k.find(k=>k.id==curK),L=!!S.lock[k.id];
+  return `<div class="card ${L?"locked":""}"><h2>Enter Scores</h2>
+  <div class="chips">${S.k.map(x=>`<button class="chip ${x.id==curK?"on":""}" onclick="curK=${x.id};render()">${esc(x.name)} <small>${+EW(x).toFixed(2)}%</small>${S.lock[x.id]?" 🔒":""}</button>`).join("")}</div>
+  <div class="sbar"><span>Max score: <b>${k.m}</b></span><span class="sp"></span>${L?`<span class="pill">🔒 Locked</span><button class="gray" onclick="reqEdit(${k.id})">✎ Edit</button>`:`<button class="add" onclick="lockK(${k.id})">💾 Save Scores</button>`}</div>
+  <div class="tw"><table class="st"><tr><th rowspan="2">Contestant</th><th colspan="${S.j.length}" class="jh">⚖ JUDGES</th><th rowspan="2">Average</th></tr><tr>${S.j.map(j=>`<th>⚖ ${esc(j.name)}</th>`).join("")}</tr>
+  ${S.c.map((c,i)=>{const av=avg(k.id,c.id);return `<tr><td><span class="num">${i+1}</span><b>${esc(c.name)}</b></td>${S.j.map(j=>{const v=((S.s[k.id]||{})[c.id]||{})[j.id];return `<td><input type="number" inputmode="decimal" ${L?"disabled":""} min="0" max="${k.m}" step="0.01" value="${v??""}" oninput="setS(${k.id},${c.id},${j.id},this,${k.m})"></td>`}).join("")}<td><div class="avg"><b id="a${c.id}">${av.toFixed(2)}</b><div class="bar"><i id="b${c.id}" style="width:${Math.min(100,av/k.m*100)}%"></i></div></div></td></tr>`}).join("")}</table></div>
+  <p class="note mut">${L?"🔒 Scores are locked. Press Edit and enter the password to change them.":"✎ Type each judge's score, then press Save Scores to lock them."}</p></div>`}
+function setS(k,c,j,el,m){let v=el.value;if(v!==""){v=Math.min(Math.max(+v,0),m);if(+el.value>m)el.value=m}
+  ((S.s[k]=S.s[k]||{})[c]=S.s[k][c]||{})[j]=v;save();{const av=avg(k,c);document.getElementById("a"+c).textContent=av.toFixed(2);document.getElementById("b"+c).style.width=Math.min(100,av/m*100)+"%"}}
+function judgeSec(){
+  if(!S.j.length)return "";
+  return `<h2 style="margin:6px 0 10px">Winner per Judge</h2>`+S.k.map(k=>{
+    const jr=S.j.map(j=>rank(S.c.map(c=>({id:c.id,name:c.name,a:+(((S.s[k.id]||{})[c.id]||{})[j.id])||0})),"a"));
+    return `<div class="card"><h3 style="color:var(--green);font-size:16px">${esc(k.name)}</h3><div class="tw"><table class="jt">
+    <tr><th rowspan="2">Contestant</th><th colspan="${S.j.length}" class="jh">⚖ JUDGES</th></tr>
+    <tr>${S.j.map(j=>`<th>${esc(j.name)}</th>`).join("")}</tr>
+    ${S.c.map(c=>`<tr><td>${esc(c.name)}</td>${jr.map(r=>{const x=r.find(y=>y.id==c.id),t=x.rank==1&&x.a>0;return `<td class="${t?"top":""}">${x.a.toFixed(2)}<span class="rb ${t?"r1":""}">#${x.rank}</span></td>`}).join("")}</tr>`).join("")}
+    <tr class="wn"><td>⭐ Winner</td>${jr.map(r=>{const t=r[0].a>0?r.filter(x=>x.rank==1):[];return `<td>${t.length?t.map(x=>esc(x.name)).join(", "):"—"}</td>`}).join("")}</tr></table></div></div>`}).join("")}
+function crit(){
+  if(!S.k.length||!S.c.length)return `<div class="card">Add contestants and criteria first.</div>`;
+  return `<div class="grid">${S.k.map(k=>{
+    const r=rank(S.c.map(c=>({name:c.name,a:avg(k.id,c.id)})),"a");const top=r[0].a>0?r.filter(x=>x.rank==1):[];
+    return `<div class="card"><h2>${esc(k.name)}</h2>
+    <div class="win">${top.length?"⭐ Winner: "+top.map(x=>esc(x.name)).join(", ")+" ("+top[0].a.toFixed(2)+")":"No scores yet"}</div>
+    <table><tr><th>Rank</th><th>Contestant</th><th>Avg</th></tr>${r.map(x=>`<tr class="${x.rank==1&&x.a>0?"champ":""}"><td><span class="rk">${x.rank}</span></td><td>${esc(x.name)}</td><td>${x.a.toFixed(2)}</td></tr>`).join("")}</table></div>`}).join("")}</div>`+judgeSec()}
+function final(){
+  if(!S.k.length||!S.c.length)return `<div class="card">Add contestants and criteria first.</div>`;
+  const rows=S.c.map(c=>{const per=S.k.map(k=>wscore(k,c.id));return{name:c.name,per,t:per.reduce((a,b)=>a+b,0)}});
+  const r=rank(rows,"t");const has=r[0].t>0;
+  return `<div class="card"><h2>Final Result — Overall Ranking</h2>
+  <div class="tw"><table><tr><th>Rank</th><th>Contestant</th>${S.k.map(k=>`<th>${esc(k.name)}<br><span style="font-weight:400">${+EW(k).toFixed(2)}%</span></th>`).join("")}<th>Total</th><th>Remarks</th></tr>
+  ${r.map(x=>`<tr class="${x.rank==1&&has?"champ":""}"><td><span class="rk">${x.rank}</span></td><td>${esc(x.name)}</td>${x.per.map(p=>`<td>${p.toFixed(2)}</td>`).join("")}<td><b>${x.t.toFixed(2)}</b></td><td>${has?remark(x.rank):"—"}</td></tr>`).join("")}</table></div>
+  ${TW()==0?`<p class="warn">No weights were set, so all criteria are counted equally. Set weights in Setup if needed.</p>`:TW()!=100?`<p class="warn">Weights total ${TW()}%, not 100%. Adjust them in Setup.</p>`:""}<p class="mut">Total = Σ (average score ÷ max score × criteria weight). Tied totals share the same rank.</p>
+  <div class="row noprint"><button class="add" onclick="window.print()">🖨 Print</button><button class="add" onclick="dlPdf()">📄 Download PDF</button><button class="add" onclick="dlImg()">🖼 Download Image</button></div></div>`}
+const H=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+const PH=6364373580456849;let pwCb=null;
+const ov=document.getElementById("ov");
+function askPw(title,sub,cb,cancel,opaque){pwCb=cb;ov.className=opaque?"op":"";ov.style.display="flex";
+  ov.innerHTML=`<div class="mc"><div style="font-size:40px">${cancel?"🔒":"🏆"}</div><h2>${title}</h2><p class="mut">${sub}</p><input type="password" id="pw" placeholder="Password" autocomplete="off" onkeydown="if(event.key=='Enter')chkPw()"><div class="warn" id="pe"></div><div class="btns"><button class="add" onclick="chkPw()">${cancel?"Confirm":"Unlock"}</button>${cancel?`<button class="gray" onclick="ov.style.display='none'">Cancel</button>`:""}</div></div>`;
+  setTimeout(()=>{const e=document.getElementById("pw");e&&e.focus()},50)}
+function chkPw(){const e=document.getElementById("pw");if(H(e.value)==PH){ov.style.display="none";const f=pwCb;pwCb=null;f&&f()}else{document.getElementById("pe").textContent="Incorrect password. Please try again.";e.value="";e.focus()}}
+function welcome(){ov.className="op";ov.style.display="flex";
+  ov.innerHTML=`<div class="mc"><div style="font-size:44px">🏆</div><h2>Welcome to the Automatic Pageant Tabulator</h2>
+  <p>Thank you very much for choosing and trusting this Automated Pageant Tabulator. Your appreciation and support for this system are sincerely valued, and it is my hope that it makes your event accurate, fair, fast and stress-free.</p>
+  <p>Wishing you a wonderful and successful pageant!</p>
+  <div class="sig"><b>MARK REYNALD B. ARIQUE</b><br><span class="mut">Registrar I<br>Hinunangan National High School</span></div>
+  <div class="btns"><button class="add" onclick="ov.style.display='none'">Get Started</button></div></div>`}
+function lockK(id){S.lock[id]=true;save();render()}
+function reqEdit(id){askPw('Edit scores','Enter the password to unlock these scores for editing.',()=>{delete S.lock[id];save();render()},true)}
+function calc(){const rows=S.c.map(c=>{const per=S.k.map(k=>wscore(k,c.id));return{name:c.name,per,t:per.reduce((a,b)=>a+b,0)}});const r=rank(rows,"t");return{r,has:r.length>0&&r[0].t>0}}
+function drawFinal(){
+  const {r,has}=calc(),ks=S.k,sc=2,cw=[70,300,...ks.map(()=>150),110,210],W=cw.reduce((a,b)=>a+b,0)+60,rh=52,hh=70,top=150,H=top+hh+rh*r.length+70;
+  const cv=document.createElement("canvas");cv.width=W*sc;cv.height=H*sc;const g=cv.getContext("2d");g.scale(sc,sc);
+  const F="sans-serif",fit=(t,w)=>{while(g.measureText(t).width>w&&t.length>1)t=t.slice(0,-1);return t};
+  g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  g.fillStyle="#2e7d32";g.fillRect(0,0,W,100);g.fillStyle="#f5c518";g.fillRect(0,100,W,8);
+  g.fillStyle="#fff";g.textAlign="center";g.font="bold 36px "+F;g.fillText("Automatic Pageant Tabulator",W/2,50);
+  g.font="20px "+F;g.fillText((S.name?S.name+" - ":"")+"FINAL RESULT",W/2,84,W-40);
+  g.fillStyle="#555";g.font="16px "+F;g.fillText(new Date().toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}),W/2,134);
+  const heads=["Rank","Contestant",...ks.map(k=>k.name+"|"+(+EW(k).toFixed(2))+"%"),"Total","Remarks"];
+  const cx=i=>30+cw.slice(0,i).reduce((a,b)=>a+b,0);
+  g.fillStyle="#4a4f49";g.fillRect(30,top,W-60,hh);g.fillStyle="#fff";
+  heads.forEach((h,i)=>{const [a,b]=h.split("|");g.textAlign=i==1?"left":"center";const x=i==1?cx(i)+12:cx(i)+cw[i]/2;g.font="bold 15px "+F;
+    if(b){g.fillText(fit(a.toUpperCase(),cw[i]-10),x,top+30);g.font="14px "+F;g.fillText(b,x,top+52)}else g.fillText(a,x,top+hh/2+5)});
+  r.forEach((x,n)=>{const y=top+hh+n*rh,win=x.rank==1&&has;
+    g.fillStyle=win?"#fff6cc":n%2?"#f3f4f0":"#fff";g.fillRect(30,y,W-60,rh);
+    g.strokeStyle="#d4d8d0";g.strokeRect(30,y,W-60,rh);
+    const cells=[String(x.rank),x.name,...x.per.map(v=>v.toFixed(2)),x.t.toFixed(2),has?remark(x.rank):"-"];
+    cells.forEach((t,i)=>{g.fillStyle="#2b2f2a";g.font=((win||i==cells.length-2)?"bold ":"")+"18px "+F;g.textAlign=i==1?"left":"center";
+      g.fillText(fit(t,cw[i]-16),i==1?cx(i)+12:cx(i)+cw[i]/2,y+rh/2+6)})});
+  g.fillStyle="#777";g.font="14px "+F;g.textAlign="center";g.fillText("Generated by Automatic Pageant Tabulator",W/2,H-24);
+  return cv}
+function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function ok(){if(!S.c.length||!S.k.length){alert("Add contestants and criteria first.");return false}return true}
+function dlImg(){if(!ok())return;drawFinal().toBlob(b=>dl(b,"Pageant-Final-Result.png"),"image/png")}
+function dlPdf(){if(!ok())return;const cv=drawFinal();
+  const bs=atob(cv.toDataURL("image/jpeg",.92).split(",")[1]),img=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)img[i]=bs.charCodeAt(i);
+  const W=842,H=595,m=30,k=Math.min((W-2*m)/cv.width,(H-2*m)/cv.height),w=cv.width*k,h=cv.height*k,x=(W-w)/2,y=H-m-h;
+  const te=new TextEncoder(),parts=[],off=[];let len=0;const push=u=>{parts.push(u);len+=u.length},txt=t=>push(te.encode(t));
+  const obj=(n,body,st)=>{off[n]=len;txt(n+" 0 obj\n"+body);if(st){push(st);txt("\nendstream")}txt("\nendobj\n")};
+  txt("%PDF-1.4\n");
+  obj(1,"<</Type/Catalog/Pages 2 0 R>>");obj(2,"<</Type/Pages/Kids[3 0 R]/Count 1>>");
+  obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<</XObject<</Im0 5 0 R>>>>>>`);
+  const c=`q ${w} 0 0 ${h} ${x} ${y} cm /Im0 Do Q`;
+  obj(4,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
+  obj(5,`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`,img);
+  const xo=len;txt("xref\n0 6\n0000000000 65535 f \n");for(let i=1;i<=5;i++)txt(String(off[i]).padStart(10,"0")+" 00000 n \n");
+  txt(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xo}\n%%EOF`);
+  dl(new Blob(parts,{type:"application/pdf"}),"Pageant-Final-Result.pdf")}
+function render(){nav();document.getElementById("app").innerHTML=(tab!="setup"&&S.name?`<h2>${esc(S.name)}</h2>`:"")+({setup,score,crit,final})[tab]()}
+render();
+askPw('Automatic Pageant Tabulator','Enter your password to continue.',welcome,false,true);
+let ip=null;const ib=document.getElementById("inst");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ip=e;ib.style.display="block"});
+ib.onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;ib.style.display="none"};
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
