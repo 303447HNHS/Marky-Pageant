@@ -1,3 +1,7 @@
-"assets": {
-  "directory": "./Pageant_Tabulator_App"
+{
+  "name": "marky-pageant",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./Pageant_Tabulator_App"
+  }
 }
